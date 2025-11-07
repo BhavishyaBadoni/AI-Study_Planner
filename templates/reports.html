@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - StudyMate{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="bi bi-graph-up"></i> Progress Reports
+    </h1>
+    <a href="{{ url_for('download_pdf_report') }}" class="btn btn-primary">
+        <i class="bi bi-download"></i> Download PDF Report
+    </a>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart-line"></i> Weekly Performance Overview
+            </div>
+            <div class="card-body">
+                {% if weeks_data and weeks_data|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Week</th>
+                                <th>Completion Rate</th>
+                                <th>Study Hours</th>
+                                <th>Average Test Score</th>
+                                <th>Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for week in weeks_data %}
+                            <tr>
+                                <td>
+                                    <strong>{{ week.week_start|default('N/A') }} - {{ week.week_end|default('N/A') }}</strong>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 20px;">
+                                            {% set completion = week.completion|default(0)|round(0)|int %}
+                                            <div class="progress-bar {% if completion >= 75 %}bg-success{% elif completion >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                                 role="progressbar"style="width:  {{ completion }}%"
+                                                 aria-valuenow="{{ completion }}" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100">
+                                            </div>
+                                        </div>
+                                        <span>{{ completion }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <i class="bi bi-clock text-info"></i>
+                                    <strong>{{ week.hours|default(0)|round(1) }}</strong> hrs
+                                </td>
+                                <td>
+                                    {% set avg_score = week.avg_score|default(0)|round(1) %}
+                                    {% if avg_score > 0 %}
+                                        <span class="badge {% if avg_score >= 75 %}bg-success{% elif avg_score >= 50 %}bg-warning{% else %}bg-danger{% endif %}">
+                                            {{ avg_score }}%
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">No tests</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% set completion = week.completion|default(0) %}
+                                    {% set avg_score = week.avg_score|default(0) %}
+                                    {% if completion >= 75 and avg_score >= 75 %}
+                                        <i class="bi bi-emoji-smile-fill text-success" style="font-size: 1.5rem;" title="Excellent!"></i>
+                                    {% elif completion >= 50 or avg_score >= 50 %}
+                                        <i class="bi bi-emoji-neutral-fill text-warning" style="font-size: 1.5rem;" title="Good effort!"></i>
+                                    {% else %}
+                                        <i class="bi bi-emoji-frown-fill text-danger" style="font-size: 1.5rem;" title="Needs improvement"></i>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-calendar-x" style="font-size: 3rem;"></i>
+                    <p class="mt-3">No weekly data available yet. Start completing tasks to see your progress!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-trophy-fill"></i> Strengths
+            </div>
+            <div class="card-body">
+                <h5 class="text-success">
+                    <i class="bi bi-check-circle-fill"></i> What You're Doing Well
+                </h5>
+                <ul class="list-group list-group-flush mt-3">
+                    {% if weeks_data and weeks_data|length > 0 %}
+                        {% set current_week = weeks_data[0] %}
+                        {% set has_strength = false %}
+                        
+                        {% if current_week.completion|default(0) >= 75 %}
+                            {% set has_strength = true %}
+                            <li class="list-group-item">
+                                <i class="bi bi-star-fill text-warning"></i>
+                                Excellent task completion rate this week ({{ current_week.completion|round(0)|int }}%)
+                            </li>
+                        {% endif %}
+                        
+                        {% if current_week.hours|default(0) >= 10 %}
+                            {% set has_strength = true %}
+                            <li class="list-group-item">
+                                <i class="bi bi-star-fill text-warning"></i>
+                                Impressive study hours logged ({{ current_week.hours|round(1) }} hrs)
+                            </li>
+                        {% endif %}
+                        
+                        {% if current_week.avg_score|default(0) >= 75 %}
+                            {% set has_strength = true %}
+                            <li class="list-group-item">
+                                <i class="bi bi-star-fill text-warning"></i>
+                                Outstanding test performance ({{ current_week.avg_score|round(1) }}%)
+                            </li>
+                        {% endif %}
+                        
+                        {% if not has_strength %}
+                            <li class="list-group-item text-muted">
+                                <i class="bi bi-info-circle"></i>
+                                Keep working hard to build your strengths! Every small step counts.
+                            </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="list-group-item text-muted">
+                            <i class="bi bi-info-circle"></i>
+                            Start your study journey to discover your strengths!
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-exclamation-triangle-fill"></i> Areas for Improvement
+            </div>
+            <div class="card-body">
+                <h5 class="text-warning">
+                    <i class="bi bi-lightbulb-fill"></i> Focus Areas
+                </h5>
+                <ul class="list-group list-group-flush mt-3">
+                    {% if weeks_data and weeks_data|length > 0 %}
+                        {% set current_week = weeks_data[0] %}
+                        {% set has_improvement = false %}
+                        
+                        {% if current_week.completion|default(0) < 50 %}
+                            {% set has_improvement = true %}
+                            <li class="list-group-item">
+                                <i class="bi bi-arrow-up-circle text-info"></i>
+                                Increase daily task completion (currently {{ current_week.completion|round(0)|int }}%)
+                            </li>
+                        {% endif %}
+                        
+                        {% if current_week.hours|default(0) < 5 %}
+                            {% set has_improvement = true %}
+                            <li class="list-group-item">
+                                <i class="bi bi-arrow-up-circle text-info"></i>
+                                Dedicate more time to studying (currently {{ current_week.hours|round(1) }} hrs)
+                            </li>
+                        {% endif %}
+                        
+                        {% if current_week.avg_score|default(0) < 60 and current_week.avg_score|default(0) > 0 %}
+                            {% set has_improvement = true %}
+                            <li class="list-group-item">
+                                <i class="bi bi-arrow-up-circle text-info"></i>
+                                Review material before tests (current avg: {{ current_week.avg_score|round(1) }}%)
+                            </li>
+                        {% endif %}
+                        
+                        {% if not has_improvement %}
+                            <li class="list-group-item text-success">
+                                <i class="bi bi-check-circle"></i>
+                                You're doing great! Keep up the excellent work!
+                            </li>
+                        {% endif %}
+                    {% else %}
+                        <li class="list-group-item text-muted">
+                            <i class="bi bi-info-circle"></i>
+                            Complete some tasks to get personalized improvement suggestions!
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-lightbulb-fill"></i> Study Tips & Recommendations
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h5><i class="bi bi-clock-history"></i> Time Management</h5>
+                        <ul>
+                            <li>Use the Pomodoro Technique: 25 min study + 5 min break</li>
+                            <li>Study during your peak energy hours</li>
+                            <li>Eliminate distractions during study sessions</li>
+                            <li>Plan your study schedule a week in advance</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h5><i class="bi bi-journal-check"></i> Study Strategies</h5>
+                        <ul>
+                            <li>Active recall: Test yourself regularly</li>
+                            <li>Spaced repetition: Review material over time</li>
+                            <li>Teach others: Explain concepts to solidify understanding</li>
+                            <li>Use multiple learning resources</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h5><i class="bi bi-clipboard-data"></i> Test Preparation</h5>
+                        <ul>
+                            <li>Practice with past papers and sample questions</li>
+                            <li>Identify weak areas and focus on them</li>
+                            <li>Get adequate sleep before test day</li>
+                            <li>Review notes regularly, not just before tests</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h5><i class="bi bi-heart-fill"></i> Wellness</h5>
+                        <ul>
+                            <li>Take regular breaks to avoid burnout</li>
+                            <li>Stay physically active and exercise regularly</li>
+                            <li>Maintain a consistent sleep schedule (7-8 hours)</li>
+                            <li>Stay hydrated and eat healthy meals</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

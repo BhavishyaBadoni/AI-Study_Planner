@@ -1,0 +1,97 @@
+# StudyMate - Quick Start Guide
+
+## 🚀 Get Running in 5 Minutes!
+
+### Step 1: Install Python
+Make sure you have Python 3.7+ installed:
+```bash
+python --version
+# Should show Python 3.7 or higher
+```
+
+### Step 2: Create Project Folder
+```bash
+mkdir studymate
+cd studymate
+```
+
+### Step 3: Save All Files
+Create the following folder structure and save all provided files:
+
+```
+studymate/
+├── app.py
+├── requirements.txt
+├── README.md
+└── templates/
+    ├── base.html
+    ├── login.html
+    ├── register.html
+    ├── dashboard.html
+    ├── subjects.html
+    ├── calendar.html
+    ├── tests.html
+    ├── take_test.html
+    └── reports.html
+```
+
+### Step 4: Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### Step 5: Run!
+```bash
+python app.py
+```
+
+### Step 6: Open Browser
+Navigate to: `http://127.0.0.1:5000`
+
+## 📝 First Time Setup
+
+1. **Register**: Create your account
+2. **Add a Subject**: 
+   - Name: Mathematics
+   - Difficulty: Medium
+   - Exam Date: 2 weeks from today
+   - Chapters: Algebra, Trigonometry, Calculus
+3. **View Calendar**: Check your auto-generated study plan
+4. **Start Studying**: Mark tasks as complete!
+
+## 🎯 Demo Credentials (Optional)
+
+After running the app once, you can manually create a demo user:
+- Username: demo
+- Password: demo123
+
+## 💡 Pro Tips
+
+- **Add multiple subjects** for a realistic study plan
+- **Check the dashboard daily** to track your streak
+- **Take tests on Sundays** to evaluate your progress
+- **Download weekly reports** for motivation
+
+## 🐛 Common Issues
+
+**Port 5000 in use?**
+Edit `app.py` last line:
+```python
+app.run(debug=True, port=5001)
+```
+
+**Database errors?**
+Delete `studymate.db` and restart the app.
+
+**Missing modules?**
+```bash
+pip install Flask reportlab
+```
+
+## 📞 Need Help?
+
+Check README.md for detailed documentation!
+
+---
+
+Happy Studying! 🎓✨

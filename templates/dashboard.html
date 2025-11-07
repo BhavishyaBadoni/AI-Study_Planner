@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - StudyMate{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="bi bi-speedometer2"></i> Dashboard
+    </h1>
+    <a href="{{ url_for('generate_plan_route') }}" class="btn btn-primary">
+        <i class="bi bi-calendar-plus"></i> Regenerate Study Plan
+    </a>
+</div>
+
+<!-- Stats Row -->
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card success">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Study Streak</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ streak|default(0) }} Days</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-fire text-success" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card info">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Weekly Completion</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ completion_percentage|default(0)|round(1) }}%</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-check-circle text-info" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card warning">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Study Hours (Week)</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ weekly_hours|default(0)|round(1) }} hrs</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-clock text-warning" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Active Subjects</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ subjects_count|default(0) }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-book text-primary" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Motivational Quote -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="quote-card">
+            <h5><i class="bi bi-quote"></i> Daily Motivation</h5>
+            <p class="lead mb-0">"{{ quote|default('Stay focused and never give up!') }}"</p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Today's Tasks -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-list-task"></i> Today's Tasks
+            </div>
+            <div class="card-body">
+                {% if today_tasks %}
+                    <div class="list-group list-group-flush">
+                        {% for task in today_tasks %}
+                        <div class="list-group-item task-item {% if task.status == 'completed' %}task-completed{% endif %}"
+                             onclick="toggleTask('{{ task.id }}')">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="flex-grow-1">
+                                    <input type="checkbox" class="form-check-input me-2" 
+                                           {% if task.status == 'completed' %}checked{% endif %}
+                                           onclick="event.stopPropagation();">
+                                    <strong>{{ task.subject_name|default('General') }}</strong>
+                                    <br><small class="text-muted ms-4">{{ task.title|default('Study Task') }}</small>
+                                </div>
+                                <div>
+                                    <span class="badge bg-info">{{ task.duration|default(30) }} min</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-calendar-x" style="font-size: 3rem;"></i>
+                        <p class="mt-2">No tasks scheduled for today!</p>
+                        <a href="{{ url_for('generate_plan_route') }}" class="btn btn-sm btn-primary">Generate Plan</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Upcoming Tests -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clipboard-check"></i> Upcoming Tests
+            </div>
+            <div class="card-body">
+                {% if upcoming_tests %}
+                    <div class="list-group list-group-flush">
+                        {% for test in upcoming_tests %}
+                        <a href="{{ url_for('take_test', test_id=test.id) }}" 
+                           class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{{ test.subject_name|default('Test') }}</strong>
+                                    <br><small class="text-muted">{{ test.test_date|default('TBD') }}</small>
+                                </div>
+                                <span class="badge bg-danger">{{ test.total_questions|default(10) }} Questions</span>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-check-circle" style="font-size: 3rem;"></i>
+                        <p class="mt-2">No upcoming tests!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Recent Test Scores -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> Recent Test Scores
+            </div>
+            <div class="card-body">
+                {% if recent_tests %}
+                    <div class="list-group list-group-flush">
+                        {% for test in recent_tests %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{{ test.subject_name|default('Test') }}</strong>
+                                    <br><small class="text-muted">{{ test.test_date|default('TBD') }}</small>
+                                </div>
+                                <div>
+                                    <h5 class="mb-0">
+                                        {% set score = test.score|default(0)|round(1) %}
+                                        <span class="badge {% if score >= 75 %}bg-success{% elif score >= 50 %}bg-warning{% else %}bg-danger{% endif %}">
+                                            {{ score }}%
+                                        </span>
+                                    </h5>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-clipboard-data" style="font-size: 3rem;"></i>
+                        <p class="mt-2">No completed tests yet!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleTask(taskId) {
+    if (!taskId) {
+        console.error('Invalid task ID');
+        return;
+    }
+    
+    fetch(`/api/task/${taskId}/toggle`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Network response was not ok');
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            console.error('Failed to toggle task:', data.message);
+            alert('Failed to update task. Please try again.');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred. Please try again.');
+    });
+}
+</script>
+{% endblock %}

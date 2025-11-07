@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar - StudyMate{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="bi bi-calendar3"></i> Study Calendar
+    </h1>
+    <a href="{{ url_for('generate_plan_route') }}" class="btn btn-primary">
+        <i class="bi bi-arrow-clockwise"></i> Regenerate Plan
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div id="calendar"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Event Details Modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventModalTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="eventModalBody">
+                <!-- Event details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="toggleTaskBtn" style="display:none;">
+                    Mark as Complete
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js'></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const calendarEl = document.getElementById('calendar');
+    let currentEventId = null;
+    let currentEventType = null;
+    
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,listWeek'
+        },
+        events: '/api/calendar-events',
+        eventClick: function(info) {
+            const event = info.event;
+            const props = event.extendedProps;
+            
+            currentEventType = props.type;
+            
+            document.getElementById('eventModalTitle').textContent = event.title;
+            
+            let bodyContent = `
+                <p><strong>Date:</strong> ${event.start.toLocaleDateString()}</p>
+            `;
+            
+            if (props.type === 'task') {
+                currentEventId = props.task_id;
+                bodyContent += `
+                    <p><strong>Status:</strong> 
+                        <span class="badge ${props.status === 'completed' ? 'bg-success' : 'bg-warning'}">
+                            ${props.status.charAt(0).toUpperCase() + props.status.slice(1)}
+                        </span>
+                    </p>
+                `;
+                
+                const toggleBtn = document.getElementById('toggleTaskBtn');
+                toggleBtn.style.display = 'block';
+                toggleBtn.textContent = props.status === 'completed' ? 'Mark as Pending' : 'Mark as Complete';
+                toggleBtn.onclick = function() {
+                    toggleTask(currentEventId);
+                };
+            } else if (props.type === 'test') {
+                currentEventId = props.test_id;
+                bodyContent += `
+                    <p><strong>Status:</strong> 
+                        <span class="badge ${props.status === 'completed' ? 'bg-success' : 'bg-danger'}">
+                            ${props.status.charAt(0).toUpperCase() + props.status.slice(1)}
+                        </span>
+                    </p>
+                `;
+                
+                if (props.status === 'scheduled') {
+                    bodyContent += `
+                        <a href="/tests/${props.test_id}/take" class="btn btn-primary btn-sm mt-2">
+                            <i class="bi bi-pencil-square"></i> Take Test
+                        </a>
+                    `;
+                }
+                
+                document.getElementById('toggleTaskBtn').style.display = 'none';
+            }
+            
+            document.getElementById('eventModalBody').innerHTML = bodyContent;
+            
+            const modal = new bootstrap.Modal(document.getElementById('eventModal'));
+            modal.show();
+        },
+        eventDidMount: function(info) {
+            // Add tooltips to events
+            info.el.title = info.event.title;
+        }
+    });
+    
+    calendar.render();
+    
+    function toggleTask(taskId) {
+        fetch(`/api/task/${taskId}/toggle`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('eventModal')).hide();
+                calendar.refetchEvents();
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+    
+    window.toggleTask = toggleTask;
+});
+</script>
+{% endblock %}

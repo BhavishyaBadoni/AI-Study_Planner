@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Take Test - {{ test.subject_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <div class="d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">
+                <i class="bi bi-pencil-square"></i> {{ test.subject_name }} Test
+            </h4>
+            <div>
+                <span class="badge bg-light text-dark">
+                    <i class="bi bi-calendar3"></i> {{ test.test_date }}
+                </span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card-body">
+        <div class="alert alert-info mb-4">
+            <i class="bi bi-info-circle-fill"></i>
+            <strong>Instructions:</strong>
+            <ul class="mb-0 mt-2">
+                <li>This test contains {{ questions|length }} multiple choice questions</li>
+                <li>Select the best answer for each question</li>
+                <li>You can change your answers before submitting</li>
+                <li>Click "Submit Test" when you're done</li>
+            </ul>
+        </div>
+        
+        <form id="testForm">
+            {% for question in questions %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        Question {{ loop.index }}: {{ question.question }}
+                    </h5>
+                    
+                    <div class="mt-3">
+                        {% for option in question.options %}
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" 
+                                   name="question_{{ question.id }}" 
+                                   id="q{{ question.id }}_opt{{ loop.index0 }}"
+                                   value="{{ loop.index0 }}" required>
+                            <label class="form-check-label" for="q{{ question.id }}_opt{{ loop.index0 }}">
+                                {{ option }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{{ url_for('tests') }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Tests
+                </a>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-check-circle"></i> Submit Test
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Result Modal -->
+<div class="modal fade" id="resultModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-trophy-fill"></i> Test Completed!
+                </h5>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div class="mb-4">
+                    <div class="display-1 text-success" id="scoreDisplay">--%</div>
+                    <p class="lead text-muted">Your Score</p>
+                </div>
+                
+                <div class="row">
+                    <div class="col-6">
+                        <h4 id="correctCount">0</h4>
+                        <p class="text-muted">Correct</p>
+                    </div>
+                    <div class="col-6">
+                        <h4 id="totalCount">0</h4>
+                        <p class="text-muted">Total Questions</p>
+                    </div>
+                </div>
+                
+                <div id="performanceMessage" class="alert mt-3"></div>
+            </div>
+            <div class="modal-footer">
+                <a href="{{ url_for('tests') }}" class="btn btn-primary">
+                    <i class="bi bi-list-check"></i> View All Tests
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                    <i class="bi bi-house"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('testForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // Collect answers
+    const formData = new FormData(this);
+    const answers = {};
+    
+    for (let [key, value] of formData.entries()) {
+        answers[key] = parseInt(value);
+    }
+    
+    // Submit test
+    fetch('{{ url_for("submit_test", test_id=test.id) }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ answers: answers })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Display results
+            document.getElementById('scoreDisplay').textContent = data.score + '%';
+            document.getElementById('correctCount').textContent = data.correct;
+            document.getElementById('totalCount').textContent = data.total;
+            
+            // Performance message
+            const messageDiv = document.getElementById('performanceMessage');
+            if (data.score >= 75) {
+                messageDiv.className = 'alert alert-success mt-3';
+                messageDiv.innerHTML = '<i class="bi bi-star-fill"></i> <strong>Excellent!</strong> You did great!';
+            } else if (data.score >= 50) {
+                messageDiv.className = 'alert alert-warning mt-3';
+                messageDiv.innerHTML = '<i class="bi bi-lightbulb-fill"></i> <strong>Good effort!</strong> Keep practicing!';
+            } else {
+                messageDiv.className = 'alert alert-info mt-3';
+                messageDiv.innerHTML = '<i class="bi bi-book-fill"></i> <strong>Keep learning!</strong> Review the material and try again.';
+            }
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('resultModal'));
+            modal.show();
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while submitting the test. Please try again.');
+    });
+});
+</script>
+{% endblock %}

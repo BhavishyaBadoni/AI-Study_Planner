@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Tests - StudyMate{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="bi bi-clipboard-check"></i> Test Series
+    </h1>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <i class="bi bi-calendar-week text-primary" style="font-size: 3rem;"></i>
+                {% set scheduled_count = tests|selectattr('status', 'equalto', 'scheduled')|list|length if tests else 0 %}
+                <h3 class="mt-2">{{ scheduled_count }}</h3>
+                <p class="text-muted mb-0">Scheduled Tests</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <i class="bi bi-check-circle text-success" style="font-size: 3rem;"></i>
+                {% set completed_count = tests|selectattr('status', 'equalto', 'completed')|list|length if tests else 0 %}
+                <h3 class="mt-2">{{ completed_count }}</h3>
+                <p class="text-muted mb-0">Completed Tests</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <i class="bi bi-graph-up text-info" style="font-size: 3rem;"></i>
+                {% if tests %}
+                    {% set completed_tests = tests|selectattr('status', 'equalto', 'completed')|list %}
+                    {% if completed_tests|length > 0 %}
+                        {% set avg_score = (completed_tests|sum(attribute='score')) / (completed_tests|length) %}
+                        <h3 class="mt-2">{{ avg_score|round(1) }}%</h3>
+                    {% else %}
+                        <h3 class="mt-2">--%</h3>
+                    {% endif %}
+                {% else %}
+                    <h3 class="mt-2">--%</h3>
+                {% endif %}
+                <p class="text-muted mb-0">Average Score</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <ul class="nav nav-tabs card-header-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="scheduled-tab" data-bs-toggle="tab" 
+                        data-bs-target="#scheduled" type="button" role="tab" 
+                        aria-controls="scheduled" aria-selected="true">
+                    <i class="bi bi-calendar-event"></i> Scheduled
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="completed-tab" data-bs-toggle="tab" 
+                        data-bs-target="#completed" type="button" role="tab"
+                        aria-controls="completed" aria-selected="false">
+                    <i class="bi bi-check-circle"></i> Completed
+                </button>
+            </li>
+        </ul>
+    </div>
+    <div class="card-body">
+        <div class="tab-content">
+            <!-- Scheduled Tests Tab -->
+            <div class="tab-pane fade show active" id="scheduled" role="tabpanel" aria-labelledby="scheduled-tab">
+                {% if tests %}
+                    {% set scheduled_tests = tests|selectattr('status', 'equalto', 'scheduled')|list %}
+                    {% if scheduled_tests|length > 0 %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Date</th>
+                                        <th>Questions</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for test in scheduled_tests %}
+                                    <tr>
+                                        <td>
+                                            <i class="bi bi-book text-primary"></i>
+                                            <strong>{{ test.subject_name|default('General Test') }}</strong>
+                                        </td>
+                                        <td>{{ test.test_date|default('TBD') }}</td>
+                                        <td>
+                                            <span class="badge bg-info">{{ test.total_questions|default(10) }} Questions</span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('take_test', test_id=test.id) }}" 
+                                               class="btn btn-sm btn-primary">
+                                                <i class="bi bi-pencil-square"></i> Take Test
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-calendar-x" style="font-size: 4rem;"></i>
+                            <p class="mt-3">No scheduled tests at the moment</p>
+                            <p class="small">Tests will be automatically scheduled based on your study plan</p>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-calendar-x" style="font-size: 4rem;"></i>
+                        <p class="mt-3">No scheduled tests at the moment</p>
+                        <p class="small">Add subjects and generate a study plan to schedule tests</p>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Completed Tests Tab -->
+            <div class="tab-pane fade" id="completed" role="tabpanel" aria-labelledby="completed-tab">
+                {% if tests %}
+                    {% set completed_tests = tests|selectattr('status', 'equalto', 'completed')|list %}
+                    {% if completed_tests|length > 0 %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Date</th>
+                                        <th>Score</th>
+                                        <th>Performance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for test in completed_tests %}
+                                    <tr>
+                                        <td>
+                                            <i class="bi bi-book text-primary"></i>
+                                            <strong>{{ test.subject_name|default('General Test') }}</strong>
+                                        </td>
+                                        <td>{{ test.test_date|default('TBD') }}</td>
+                                        <td>
+                                            <h5 class="mb-0">
+                                                {% set score = test.score|default(0)|round(1) %}
+                                                <span class="badge {% if score >= 75 %}bg-success{% elif score >= 50 %}bg-warning{% else %}bg-danger{% endif %}">
+                                                    {{ score }}%
+                                                </span>
+                                            </h5>
+                                        </td>
+                                        <td>
+                                            {% set score = test.score|default(0)|round(0)|int %}
+                                            <div class="progress" style="height: 25px;">
+                                                <div class="progress-bar {% if score >= 75 %}bg-success{% elif score >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                                     role="progressbar"style="width: {{ score }}%"
+                                                     aria-valuenow="{{ score }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                    {{ score }}%
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-clipboard-x" style="font-size: 4rem;"></i>
+                            <p class="mt-3">No completed tests yet</p>
+                            <p class="small">Take your first test to see your results here!</p>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-clipboard-x" style="font-size: 4rem;"></i>
+                        <p class="mt-3">No completed tests yet</p>
+                        <p class="small">Start taking tests to track your progress!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
